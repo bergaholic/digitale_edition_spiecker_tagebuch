@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tagebuch Oktober 1905 - Digitale Edition</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>Tagebuch Oktober 1905</h1>
+            <nav>
+                <button id="prev-entry" aria-label="Vorheriger Eintrag">←</button>
+                <select id="entry-selector" aria-label="Eintrag auswählen">
+                    <option value="">Eintrag wählen...</option>
+                </select>
+                <button id="next-entry" aria-label="Nächster Eintrag">→</button>
+            </nav>
+        </header>
+        
+        <main>
+            <div id="entry-container">
+                <article id="current-entry">
+                    <!-- Entry content will be loaded here -->
+                </article>
+            </div>
+            
+            <aside id="sidebar">
+                <section id="persons-list">
+                    <h2>Personen</h2>
+                    <ul id="persons-index"></ul>
+                </section>
+                
+                <section id="places-list">
+                    <h2>Orte</h2>
+                    <ul id="places-index"></ul>
+                </section>
+            </aside>
+        </main>
+        
+        <footer>
+            <p>Digitale Edition - TEI XML Tagebuch</p>
+        </footer>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>
