@@ -1,202 +1,70 @@
 
         :root {
-            --primary-color: #2c3e50;
-            --secondary-color: #34495e;
-            --accent-color: #3498db;
-            --text-color: #333;
-            --bg-color: #f5f5f5;
-            --card-bg: white;
+            --primary-color: #2c3e50; --secondary-color: #34495e; --accent-color: #3498db;
+            --text-color: #333; --bg-color: #f5f5f5; --card-bg: white;
         }
-        
         * { box-sizing: border-box; }
-        
-        body {
-            font-family: 'Georgia', serif;
-            line-height: 1.6;
-            color: var(--text-color);
-            background: var(--bg-color);
-            margin: 0;
-            padding: 0;
-        }
-        
-        header {
-            background: var(--primary-color);
-            color: white;
-            padding: 1rem;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        }
-        
-        header h1 {
-            margin: 0 0 1rem 0;
-            text-align: center;
-        }
-        
+        body { font-family: 'Georgia', serif; line-height: 1.6; color: var(--text-color); background: var(--bg-color); margin: 0; padding: 0; }
+        header { background: var(--primary-color); color: white; padding: 1rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        header h1 { margin: 0 0 1rem 0; text-align: center; }
         nav { text-align: center; }
-
-        nav a {
-            color: white;
-            text-decoration: none;
-            margin: 0 1rem;
-            padding: 0.5rem;
-            border-radius: 3px;
-            transition: background 0.3s;
-        }
-        
+        nav a { color: white; text-decoration: none; margin: 0 1rem; padding: 0.5rem; border-radius: 3px; transition: background 0.3s; }
         nav a:hover { background: rgba(255,255,255,0.1); }
-        
-        main {
-            max-width: 900px;
-            margin: 2rem auto;
-            padding: 0 1rem;
-        }
-        
-        .diary-entry {
-            background: var(--card-bg);
-            padding: 2rem;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        
-        .entry-nav {
-            margin: 1rem 0;
-            padding: 1rem 0;
-            border-top: 1px solid #ddd;
-            border-bottom: 1px solid #ddd;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .entry-content {
-            margin: 2rem 0;
-            font-size: 1.1rem;
-            line-height: 1.8;
-        }
-
+        main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+        .diary-entry { background: var(--card-bg); padding: 2rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .entry-nav { margin: 1rem 0; padding: 1rem 0; border-top: 1px solid #ddd; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; }
+        .entry-content { margin: 2rem 0; font-size: 1.1rem; line-height: 1.8; }
         .entry-content p { margin: 1em 0; }
-        
-        .entry-metadata {
-            background: #f9f9f9;
-            padding: 1rem;
-            border-radius: 5px;
-            margin-top: 2rem;
-        }
-        
-        .entry-metadata h3 {
-            margin-top: 0;
-            color: var(--secondary-color);
-        }
-        
+        .entry-metadata { background: #f9f9f9; padding: 1rem; border-radius: 5px; margin-top: 2rem; }
+        .entry-metadata h3 { margin-top: 0; color: var(--secondary-color); }
         .entry-metadata ul { list-style: none; padding: 0; }
         .entry-metadata li { margin: 0.5rem 0; }
-        
         .person { color: var(--accent-color); font-weight: bold; }
         .place { color: #27ae60; font-weight: bold; }
-        
-        .card-index {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            gap: 1rem;
-            margin-top: 2rem;
-        }
-        
-        .card {
-            background: var(--card-bg);
-            padding: 1.5rem;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        
-        .card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        }
-        
+        .card-index { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; margin-top: 2rem; }
+        .card-link { text-decoration: none; color: inherit; }
+        .card { background: var(--card-bg); padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: transform 0.2s, box-shadow 0.2s; height: 100%; }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
         .card h3 { margin-top: 0; }
-        .mention-count, .occurrence-count {
-            color: #666;
-            font-size: 0.9rem;
-        }
-        
-        .entries-list ul { list-style: none; padding: 0; }
-        .entries-list li {
-            margin: 1rem 0;
-            padding: 1rem;
-            background: var(--card-bg);
-            border-radius: 5px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            transition: transform 0.2s;
-        }
-        
-        .entries-list li:hover { transform: translateX(5px); }
-        .entries-list a {
-            text-decoration: none;
-            color: inherit;
-            display: block;
-        }
-        
-        .date {
-            font-weight: bold;
-            display: block;
-            color: var(--secondary-color);
-            margin-bottom: 0.5rem;
-        }
-        
-        .preview {
-            display: block;
-            color: #666;
-            line-height: 1.4;
-        }
-        
+        .mention-count, .occurrence-count { color: #666; font-size: 0.9rem; }
+        .entries-list ul, .detail-list { list-style: none; padding: 0; }
+        .entries-list li, .detail-list li { margin: 1rem 0; padding: 1rem; background: var(--card-bg); border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: transform 0.2s; }
+        .entries-list li:hover, .detail-list li:hover { transform: translateX(5px); }
+        .entries-list a, .detail-list a { text-decoration: none; color: inherit; display: block; }
+        .date { font-weight: bold; display: block; color: var(--secondary-color); margin-bottom: 0.5rem; }
+        .preview { display: block; color: #666; line-height: 1.4; }
         details { margin: 1rem 0; }
-        summary {
-            cursor: pointer;
-            padding: 0.5rem;
-            background: #f0f0f0;
-            border-radius: 3px;
-            transition: background 0.2s;
-            font-weight: bold;
-        }
-        
+        summary { cursor: pointer; padding: 0.5rem; background: #f0f0f0; border-radius: 3px; transition: background 0.2s; font-weight: bold; }
         summary:hover { background: #e0e0e0; }
+        .stats { background: var(--card-bg); padding: 1.5rem; border-radius: 8px; margin: 2rem 0; }
+        .stats ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+        .stats li { padding: 1rem; background: #f9f9f9; border-radius: 5px; text-align: center; font-size: 1.1rem; }
+        footer { background: var(--secondary-color); color: white; text-align: center; padding: 1rem; margin-top: 4rem; }
         
-        .stats {
-            background: var(--card-bg);
-            padding: 1.5rem;
-            border-radius: 8px;
-            margin: 2rem 0;
-        }
-        
-        .stats ul {
-            list-style: none;
-            padding: 0;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
-        }
-        
-        .stats li {
-            padding: 1rem;
-            background: #f9f9f9;
+        /* --- Tooltip Styles --- */
+        .has-tooltip { position: relative; cursor: help; border-bottom: 1px dotted #999; }
+        .has-tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            min-width: 150px;
+            padding: 8px 12px;
             border-radius: 5px;
-            text-align: center;
-            font-size: 1.1rem;
-        }
-        
-        footer {
             background: var(--secondary-color);
             color: white;
+            font-size: 0.9rem;
             text-align: center;
-            padding: 1rem;
-            margin-top: 4rem;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+            z-index: 10;
         }
-        
+        .has-tooltip:hover::after { visibility: visible; opacity: 1; }
+
         @media (max-width: 768px) {
             .card-index { grid-template-columns: 1fr; }
-            nav a {
-                display: block;
-                margin: 0.5rem 0;
-            }
+            nav a { display: block; margin: 0.5rem 0; }
         }
         
