@@ -105,8 +105,19 @@ class SpieckerEditionProcessor:
         return next((day for day in weekdays if day in date_text), '')
 
     def _format_date(self, date_raw: str) -> str:
-        try: return datetime.strptime(date_raw, '%Y-%m-%d').strftime('%d. %B %Y')
-        except ValueError: return date_raw
+        """Formats a YYYY-MM-DD string into a German date format."""
+        GERMAN_MONTHS = [
+            "Januar", "Februar", "März", "April", "Mai", "Juni",
+            "Juli", "August", "September", "Oktober", "November", "Dezember"
+        ]
+        try:
+            dt = datetime.strptime(date_raw, '%Y-%m-%d')
+            day = dt.day
+            month_name = GERMAN_MONTHS[dt.month - 1]
+            year = dt.year
+            return f"{day}. {month_name} {year}"
+        except (ValueError, IndexError):
+            return date_raw
 
     def _extract_text(self, elem) -> str:
         return '\n\n'.join([''.join(p.itertext()).strip() for p in elem.findall('.//tei:p', TEI_NS)])
@@ -171,6 +182,7 @@ class SpieckerEditionProcessor:
         return text
 
     def _export_js_data(self, output_dir: Path):
+        # Data for the map
         map_places = []
         for place_id, place in self.places.items():
             if place_id in PLACE_COORDINATES:
@@ -183,33 +195,39 @@ class SpieckerEditionProcessor:
         with open(output_dir / 'map_data.js', 'w', encoding='utf-8') as f:
             f.write(f"const placesData = {json.dumps(map_places, indent=2)};")
 
+        # Data for Timeline.js
         timeline_events = []
         for entry in sorted(self.entries.values(), key=lambda e: e.date):
-            timeline_events.append({
-                "date": entry.date,
-                "title": f"{entry.weekday}, {entry.date_formatted}",
-                "url": f"entry_{entry.id}.html",
-                "preview": (entry.content_raw[:150] + '...') if len(entry.content_raw) > 150 else entry.content_raw
-            })
-        with open(output_dir / 'timeline_data.js', 'w', encoding='utf-8') as f:
-            f.write(f"const timelineData = {json.dumps(timeline_events, indent=2)};")
+            try:
+                dt = datetime.strptime(entry.date, '%Y-%m-%d')
+                preview = (entry.content_raw[:150] + '...') if len(entry.content_raw) > 150 else entry.content_raw
+                text_with_link = f"{preview}<br><br><a href='entry_{entry.id}.html'>Zum Eintrag &raquo;</a>"
+                
+                timeline_events.append({
+                    "start_date": {"year": dt.year, "month": dt.month, "day": dt.day},
+                    "text": {"headline": f"{entry.weekday}, {entry.date_formatted}", "text": text_with_link}
+                })
+            except ValueError:
+                continue
+        
+        timeline_json = {"events": timeline_events}
+        with open(output_dir / 'timelinejs_data.js', 'w', encoding='utf-8') as f:
+            f.write(f"const timeline_json = {json.dumps(timeline_json, indent=2, ensure_ascii=False)};")
 
     def generate_html_edition(self, output_dir: Path):
         output_dir.mkdir(parents=True, exist_ok=True)
         
-        # ##################################################################
-        # CORRECTED: Ensured the "Zeitstrahl" link is in the navigation bar.
-        # ##################################################################
         html_template = """<!DOCTYPE html>
 <html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{title}</title><link rel="stylesheet" href="style.css">{head_extra}</head>
 <body><header><h1>Tagebuch des Johannes Spiecker</h1><nav>
-<a href="index.html">Start</a><a href="entries.html">Einträge</a><a href="persons.html">Personen</a>
+<a href="index.html">Start</a><a href="background.html">Hintergrund</a><a href="entries.html">Einträge</a><a href="persons.html">Personen</a>
 <a href="places.html">Orte</a><a href="themes.html">Themen</a><a href="map.html">Karte</a><a href="timeline.html">Zeitstrahl</a>
 </nav></header><main>{content}</main>
 <footer><p>Digital Edition - Generated {date}</p></footer>{body_extra}</body></html>"""
 
         self._generate_index_page(output_dir, html_template)
+        self._generate_background_page(output_dir, html_template)
         self._generate_entries_page(output_dir, html_template)
         self._generate_persons_page(output_dir, html_template)
         self._generate_places_page(output_dir, html_template)
@@ -225,14 +243,53 @@ class SpieckerEditionProcessor:
         self._generate_css(output_dir)
 
     def _generate_index_page(self, output_dir, template):
-        content = f"""<h2>Über diese Edition</h2>
-        <p>Digitale Edition des Tagebuchs von Johannes Spiecker, Missionsinspektor der Rheinischen Mission, aus dem Jahr 1905.</p>
-        <div class="stats"><h3>Statistik</h3><ul>
+        # ##################################################################
+        # CORRECTED: The image src now points to "Johannes_Spiecker.jpg"
+        # ##################################################################
+        content = f"""
+        <div class="intro-container">
+            <img src="Johannes_Spiecker.jpg" alt="Portrait of Johannes Spiecker" class="intro-image">
+            <h2>Das Tagebuch des Johannes Spiecker (1905-1907)</h2>
+            <p>Diese digitale Edition präsentiert das Tagebuch von Johannes Spiecker, einem Inspektor der Rheinischen Missionsgesellschaft, während seiner Reise durch Deutsch-Südwestafrika von 1905 bis 1907. Spiecker traf unmittelbar nach der brutalsten Phase des Krieges gegen die Herero und Nama ein, einem Ereignis, das heute als der erste Völkermord des 20. Jahrhunderts anerkannt ist.</p>
+            <p>Sein Tagebuch ist ein wichtiges historisches Dokument, das einen einzigartigen und oft erschütternden Einblick bietet. Als deutscher Staatsbürger mit Zugang zu Kolonialbeamten und zugleich als geistlicher Leiter der indigenen Opfergemeinden liefert Spiecker einen Augenzeugenbericht über die humanitäre Katastrophe, die Zustände in den Konzentrationslagern und seine eigenen Bemühungen, innerhalb eines brutalen Kolonialsystems für Gerechtigkeit und Barmherzigkeit einzutreten.</p>
+        </div>
+        <div class="stats"><h3>Statistik der Edition</h3><ul>
         <li>{len(self.entries)} Tagebucheinträge</li><li>{len(self.persons)} erwähnte Personen</li>
         <li>{len(self.places)} erwähnte Orte</li><li>{len(self.themes)} identifizierte Themen</li>
         </ul></div>"""
         with open(output_dir / 'index.html', 'w', encoding='utf-8') as f:
             f.write(template.format(title="Johannes Spiecker Digital Edition", content=content,
+                                    date=datetime.now().strftime('%Y-%m-%d'), head_extra="", body_extra=""))
+
+    def _generate_background_page(self, output_dir, template):
+        content = """
+        <div class="content-box">
+            <h2>Historischer Hintergrund zum Tagebuch von Johannes Spiecker</h2>
+            
+            <h4>Die Rheinische Missionsgesellschaft in Deutsch-Südwestafrika</h4>
+            <p>Die Rheinische Missionsgesellschaft (RMG) war bereits seit 1842 in der Region tätig, lange bevor sie 1884 zur deutschen Kolonie „Deutsch-Südwestafrika“ wurde. Über Jahrzehnte bauten die Missionare ein dichtes Netzwerk von Missionsstationen, Schulen und Gemeinden auf und etablierten enge, wenn auch oft paternalistische, Beziehungen zu den Herero- und Nama-Gemeinschaften. Sie spielten eine zentrale Rolle bei der Verschriftlichung indigener Sprachen und fungierten als Vermittler in lokalen Konflikten. Ihre Position war jedoch ambivalent: Einerseits sahen sie sich als Beschützer ihrer Gemeinden, andererseits begrüßten viele Missionare die deutsche Kolonialisierung als stabilisierende Kraft.</p>
+            
+            <h4>Der Völkermord an den Herero und Nama (1904-1908)</h4>
+            <p>Der Aufstand der Herero im Januar 1904 und der spätere Kriegseintritt der Nama markierten den Beginn eines der brutalsten Kolonialverbrechen der Geschichte. Die deutsche Militärführung unter Generalleutnant Lothar von Trotha reagierte mit extremer Gewalt. Nach der Schlacht am Waterberg erließ von Trotha den berüchtigten „Vernichtungsbefehl“, der die systematische Tötung aller Herero innerhalb der deutschen Grenzen anordnete. Tausende wurden in die wasserlose Omaheke-Wüste getrieben, um dort zu verdursten.</p>
+            <p>Ab Ende 1904 wurden die Überlebenden in Konzentrationslager interniert, unter anderem auf der Haifischinsel bei Lüderitzbucht. Dort starben Zehntausende an Hunger, Krankheiten wie Skorbut und Ruhr sowie durch brutale Zwangsarbeit. Diese Ereignisse werden heute von der Geschichtswissenschaft und seit 2021 auch offiziell von der deutschen Bundesregierung als Völkermord anerkannt.</p>
+            
+            <h4>Johannes Spieckers Inspektionsreise (1905-1907)</h4>
+            <p>Johannes Spiecker traf im November 1905 in der Kolonie ein, genau zu einem Wendepunkt: General von Trotha war abberufen und durch den zivilen Gouverneur Friedrich von Lindequist ersetzt worden. Die Politik der direkten Vernichtung wich einer Politik der Ausbeutung durch Zwangsarbeit. Spieckers Tagebuch ist eine unschätzbare Quelle für diese Phase.</p>
+            <p>Seine Reise hatte einen doppelten Zweck: Zum einen die seelsorgerische Betreuung und der Wiederaufbau der zerstörten Missionsgemeinden, zum anderen die politische Interessenvertretung. Das Tagebuch dokumentiert eindringlich seine Gespräche mit Gouverneur von Lindequist und anderen Beamten, in denen er unermüdlich für eine menschlichere Behandlung der Gefangenen, für Nahrung, Kleidung und medizinische Versorgung plädierte. Er war Augenzeuge der katastrophalen Zustände in den Lagern und beschreibt das Leid mit großer Erschütterung.</p>
+            
+            <h4>Bedeutung des Tagebuchs</h4>
+            <p>Das Tagebuch von Johannes Spiecker ist mehr als nur ein Reisebericht. Es ist das Zeugnis eines Mannes, der im Spannungsfeld zwischen seiner Loyalität zum Deutschen Reich, seiner christlichen Verantwortung und dem schockierenden Anblick der kolonialen Realität stand. Es bietet detaillierte Einblicke in:</p>
+            <ul>
+                <li>Die unmittelbaren Folgen des Völkermords.</li>
+                <li>Die Funktionsweise und Brutalität des deutschen Lagersystems.</li>
+                <li>Den schwierigen Versuch der Mission, zwischen den Opfern und den Tätern zu vermitteln.</li>
+                <li>Die Denkweise und die Rechtfertigungsstrategien der deutschen Kolonialverwaltung.</li>
+            </ul>
+            <p>Als historische Quelle ist es von unschätzbarem Wert, um die Komplexität der deutschen Kolonialgeschichte und die Rolle der Missionen darin zu verstehen.</p>
+        </div>
+        """
+        with open(output_dir / 'background.html', 'w', encoding='utf-8') as f:
+            f.write(template.format(title="Historischer Hintergrund", content=content,
                                     date=datetime.now().strftime('%Y-%m-%d'), head_extra="", body_extra=""))
 
     def _generate_entries_page(self, output_dir: Path, template: str):
@@ -350,15 +407,26 @@ class SpieckerEditionProcessor:
                                     head_extra=head_extra, body_extra=body_extra))
 
     def _generate_timeline_page(self, output_dir: Path, template: str):
-        content = '<h2>Visueller Zeitstrahl der Einträge</h2><div id="timeline"></div>'
-        body_extra = """
-        <script src="timeline_data.js"></script>
-        <script src="custom_timeline.js"></script>
+        head_extra = """
+        <link rel="stylesheet" href="https://cdn.knightlab.com/libs/timeline3/latest/css/timeline.css" title="timeline-styles">
         """
+        body_extra = """
+        <script src="https://cdn.knightlab.com/libs/timeline3/latest/js/timeline.js"></script>
+        <script src="timelinejs_data.js"></script>
+        <script>
+            window.addEventListener('load', function() {
+                timeline = new TL.Timeline('timeline-embed', timeline_json, {
+                    language: 'de',
+                    hash_bookmark: true
+                });
+            });
+        </script>
+        """
+        content = '<h2>Visueller Zeitstrahl der Einträge</h2><div id="timeline-embed" style="height: 600px"></div>'
         with open(output_dir / 'timeline.html', 'w', encoding='utf-8') as f:
             f.write(template.format(title="Zeitstrahl", content=content,
                                     date=datetime.now().strftime('%Y-%m-%d'),
-                                    head_extra="", body_extra=body_extra))
+                                    head_extra=head_extra, body_extra=body_extra))
 
     def _generate_css(self, output_dir: Path):
         full_css = """
@@ -371,7 +439,9 @@ class SpieckerEditionProcessor:
         nav a { color: white; text-decoration: none; margin: 0 0.5rem; padding: 0.5rem; border-radius: 3px; transition: background 0.3s; }
         nav a:hover { background: rgba(255,255,255,0.1); }
         main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
-        .diary-entry { background: var(--card-bg); padding: 2rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .content-box, .diary-entry { background: var(--card-bg); padding: 1rem 2rem 2rem 2rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .intro-container { background: var(--card-bg); padding: 2rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); overflow: hidden; }
+        .intro-image { float: right; margin: 0 0 1rem 1.5rem; width: 200px; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
         .entry-nav { margin: 1rem 0; padding: 1rem 0; border-top: 1px solid #ddd; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; }
         .entry-content { margin: 2rem 0; font-size: 1.1rem; line-height: 1.8; }
         .entry-content p { margin: 1em 0; }
@@ -407,15 +477,8 @@ class SpieckerEditionProcessor:
         .leaflet-popup-content-wrapper { border-radius: 5px; }
         .leaflet-popup-content hr { margin: 5px 0; }
         .leaflet-popup-content a { display: block; margin: 2px 0; font-size: 0.9rem; }
-        #timeline { position: relative; padding: 2rem 0; }
-        #timeline::before { content: ''; position: absolute; left: 20px; top: 0; bottom: 0; width: 4px; background: #ddd; border-radius: 2px; }
-        .timeline-item { position: relative; margin-left: 60px; margin-bottom: 2rem; background: var(--card-bg); padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .timeline-item::before { content: ''; position: absolute; left: -50px; top: 20px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-color); border: 4px solid var(--bg-color); }
-        .timeline-item h3 { margin-top: 0; }
-        .timeline-item p { margin-bottom: 0; color: #666; }
-        .timeline-item a { text-decoration: none; color: inherit; }
-        .timeline-item a:hover h3 { color: var(--accent-color); }
-        @media (max-width: 768px) { .card-index { grid-template-columns: 1fr; } nav a { display: block; margin: 0.5rem 0; } }
+        #timeline-embed { border: 1px solid #ddd; border-radius: 8px; }
+        @media (max-width: 768px) { .card-index { grid-template-columns: 1fr; } nav a { display: block; margin: 0.5rem 0; } .intro-image { float: none; display: block; margin: 0 auto 1.5rem auto; } }
         """
         with open(output_dir / 'style.css', 'w', encoding='utf-8') as f:
             f.write(full_css)
